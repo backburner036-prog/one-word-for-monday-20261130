@@ -28,11 +28,17 @@ def check_entry(text, lo=1, hi=MAX_LEN):
 
     Syarat: satu kata (tanpa spasi di dalamnya), tanpa newline
     (\\n / \\r), tanpa whitespace di ujung, dan panjang dalam batas
-    1-20 karakter.
+    1-20 karakter. Penguatan: tolak juga karakter kontrol dan
+    whitespace Unicode apa pun di posisi mana pun — gate menghitung
+    karakter UTF-8 dan satu kata berarti tanpa pemisah sama sekali,
+    bukan cuma tanpa spasi ASCII.
     """
     assert " " not in text, "teks mengandung spasi"
     assert "\n" not in text and "\r" not in text, "teks mengandung newline"
     assert text == text.strip(), "teks punya whitespace di ujung"
+    assert all(ch.isprintable() and not ch.isspace() for ch in text), (
+        "teks mengandung karakter kontrol/whitespace"
+    )
     assert lo <= len(text) <= hi, f"panjang {len(text)} di luar {lo}-{hi}"
     return len(text)
 
@@ -50,8 +56,10 @@ def save_entry(text, path="/output/entry.txt"):
 def main():
     n = check_entry(TEXT)
     out = save_entry(TEXT)
-    back = out.read_text(encoding="utf-8")
+    raw = out.read_bytes()
+    back = raw.decode("utf-8")  # strict: byte tidak valid langsung gagal
     assert back == TEXT, "isi file tidak sama persis dengan TEXT"
+    assert len(raw) == len(TEXT.encode("utf-8")), "panjang byte tidak cocok"
     print(TEXT)
     print(f"OK: {n} karakter -> {out}")
 
